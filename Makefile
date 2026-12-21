@@ -19,8 +19,11 @@ FILE      ?= ct-backup.json
 MAP       ?=
 PLATFORMS ?= linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64
 
-VERSION   ?= $(shell git describe --tags --always --dirty 2>/dev/null || \
+# Version: from the latest v* tag (without the "v"), else the default in main.go.
+VERSION   ?= $(shell v=$$(git describe --tags --match 'v[0-9]*' --dirty 2>/dev/null) && echo $${v\#v} || \
                sed -n 's/^var version = "\(.*\)"/\1/p' cmd/ct/main.go)
+MAINTAINER ?= $(or $(shell git config user.name 2>/dev/null),coursetrack)
+NFPM      ?= go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 LDFLAGS   := -s -w -X main.version=$(VERSION)
 BUILD     := go build -trimpath -ldflags "$(LDFLAGS)"
 export CGO_ENABLED ?= 0
@@ -136,7 +139,7 @@ check: lint test ## Everything CI should run
 
 ## Release
 
-release: ## Cross-compile archives + SHA256SUMS into dist/ (PLATFORMS=...)
+release: ## Cross-compile archives, Linux .deb/.rpm and SHA256SUMS into dist/
 	@rm -rf $(DIST) && mkdir -p $(DIST)
 	@for p in $(PLATFORMS); do \
 	  os=$${p%/*}; arch=$${p#*/}; ext=; [ "$$os" = windows ] && ext=.exe; \
@@ -146,9 +149,16 @@ release: ## Cross-compile archives + SHA256SUMS into dist/ (PLATFORMS=...)
 	  cp README.md $(DIST)/$$name/; \
 	  if [ "$$os" = windows ]; then (cd $(DIST) && zip -qr $$name.zip $$name); \
 	  else tar -C $(DIST) -czf $(DIST)/$$name.tar.gz $$name; fi; \
-	  rm -rf $(DIST)/$$name; \
+	  if [ "$$os" = linux ]; then \
+	    mkdir -p .nfpm && cp $(DIST)/$$name/$(BIN) .nfpm/ct; \
+	    for fmt in deb rpm; do \
+	      ARCH=$$arch VERSION=$(VERSION) MAINTAINER="$(MAINTAINER)" \
+	        $(NFPM) package -f packaging/nfpm.yaml -p $$fmt -t $(DIST)/ >/dev/null; \
+	    done; \
+	  fi; \
+	  rm -rf $(DIST)/$$name .nfpm; \
 	done
-	@cd $(DIST) && sha256sum $(BIN)_* > SHA256SUMS && cat SHA256SUMS
+	@cd $(DIST) && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
 
 clean: ## Remove build output (never touches your database)
-	rm -rf $(BIN_DIR) $(DIST) coverage.out ./$(BIN)
+	rm -rf $(BIN_DIR) $(DIST) .nfpm coverage.out ./$(BIN)
