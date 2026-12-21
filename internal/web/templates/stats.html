@@ -1,0 +1,94 @@
+{{define "content"}}{{$d := .D}}
+<header class="page-head">
+  <div><p class="eyebrow">Your activity</p><h1>Stats</h1></div>
+</header>
+
+<section class="tiles">
+  <div class="card tile hero-tile">
+    <div class="ring-wrap">{{ring $d.GoalPct 96}}<span class="ring-center"><b>{{minutes $d.TodayMs}}</b><small>min today</small></span></div>
+    <div>
+      <span class="tile-label">Today</span>
+      {{if $d.GoalMs}}<span class="tile-sub">{{if ge $d.TodayMs $d.GoalMs}}Goal reached{{else}}{{minutes (sub $d.GoalMs $d.TodayMs)}} min to go{{end}} · goal {{$d.GoalMin}} min</span>{{else}}<span class="tile-sub">No daily goal set</span>{{end}}
+    </div>
+  </div>
+  <div class="card tile"><span class="tile-label">{{icon "flame"}} Current streak</span><span class="tile-value">{{$d.Streak}} <small>{{plural $d.Streak "day" "days"}}</small></span><span class="tile-sub">Best: {{$d.Best}} {{plural $d.Best "day" "days"}}</span></div>
+  <div class="card tile"><span class="tile-label">{{icon "calendar"}} Last 7 days</span><span class="tile-value">{{dur $d.WeekMs}}</span><span class="tile-sub">{{minutes (div $d.WeekMs 7)}} min a day on average</span></div>
+  <div class="card tile"><span class="tile-label">{{icon "clock"}} All time</span><span class="tile-value">{{dur $d.TotalMs}}</span><span class="tile-sub">{{$d.LecturesDone}} lectures completed</span></div>
+</section>
+
+<section class="card pad-card">
+  <div class="card-head">
+    <h2 class="h3">Activity</h2>
+    <span class="muted small">{{$d.ActiveDays}} active {{plural $d.ActiveDays "day" "days"}} in the last 26 weeks</span>
+  </div>
+  <div class="heatmap-scroll">
+    <div class="heatmap" role="grid" aria-label="Minutes watched per day, last 26 weeks">
+      <div class="hm-days" aria-hidden="true"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span></span></div>
+      {{range $d.Weeks}}
+      <div class="hm-week" role="row">
+        <span class="hm-month" aria-hidden="true">{{.Month}}</span>
+        {{range .Days}}
+          {{if .Future}}<span class="hm-cell future"></span>{{else}}<span class="hm-cell l{{.Level}}" role="gridcell" tabindex="-1" data-tip="{{date .Date}}: {{if .Ms}}{{minutes .Ms}} min{{else}}no activity{{end}}" aria-label="{{date .Date}}: {{minutes .Ms}} minutes"></span>{{end}}
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+  </div>
+  <div class="hm-legend" aria-hidden="true"><span class="muted small">Less</span><span class="hm-cell l0"></span><span class="hm-cell l1"></span><span class="hm-cell l2"></span><span class="hm-cell l3"></span><span class="hm-cell l4"></span><span class="muted small">{{if $d.GoalMs}}Goal met{{else}}More{{end}}</span></div>
+</section>
+
+<section class="card pad-card">
+  <div class="card-head">
+    <h2 class="h3">Minutes watched, last 30 days</h2>
+    <details class="table-toggle"><summary class="btn ghost small">{{icon "table"}} Table</summary>
+      <div class="table-pop">
+        <table class="data">
+          <thead><tr><th>Day</th><th class="num">Minutes</th></tr></thead>
+          <tbody>{{range $d.Chart.Bars}}<tr><td>{{date .Date}}</td><td class="num">{{minutes .Ms}}</td></tr>{{end}}</tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+  {{with $d.Chart}}
+  <svg class="chart" viewBox="0 0 {{.W}} {{.H}}" role="img" aria-label="Bar chart of minutes watched per day over the last 30 days">
+    {{range .Ticks}}<line class="grid" x1="{{$.D.Chart.Left}}" x2="{{sub64 $.D.Chart.W $.D.Chart.Right}}" y1="{{.Y}}" y2="{{.Y}}"/><text class="axis" x="{{sub64 $.D.Chart.Left 8}}" y="{{.Y}}" dy="4" text-anchor="end">{{.Label}}</text>{{end}}
+    {{range .Bars}}{{if .Path}}<path class="bar-mark" d="{{.Path}}"/>{{end}}{{end}}
+    {{if .GoalY}}<line class="goal" x1="{{.Left}}" x2="{{sub64 .W .Right}}" y1="{{.GoalY}}" y2="{{.GoalY}}"/><text class="goal-label" x="{{sub64 .W .Right}}" y="{{.GoalY}}" dy="-6" text-anchor="end">{{.GoalLabel}}</text>{{end}}
+    {{range .Bars}}{{if .Label}}<text class="axis" x="{{add64 .X (div64 .W 2)}}" y="{{sub64 $.D.Chart.H 6}}" text-anchor="middle">{{.Label}}</text>{{end}}{{end}}
+    {{range .Bars}}<rect class="hit" x="{{sub64 .X 1}}" y="{{$.D.Chart.Top}}" width="{{add64 .W 2}}" height="{{sub64 (sub64 $.D.Chart.H $.D.Chart.Top) $.D.Chart.Bottom}}" tabindex="0" data-tip="{{date .Date}}: {{minutes .Ms}} min" aria-label="{{date .Date}}: {{minutes .Ms}} minutes"/>{{end}}
+  </svg>
+  {{end}}
+</section>
+
+<section class="card pad-card">
+  <div class="card-head"><h2 class="h3">Courses and pace</h2><span class="muted small">Pace = average over the last {{$d.PaceDays}} days</span></div>
+  {{if $d.Cards}}
+  <div class="table-scroll">
+  <table class="data">
+    <thead><tr><th>Course</th><th class="num">Done</th><th class="num">Left</th><th class="num">Pace</th><th class="num">Finish</th></tr></thead>
+    <tbody>
+    {{range $d.Cards}}
+      <tr>
+        <td><a href="/courses/{{.ID}}" class="row-link"><span class="ring-sm">{{ring .Percent 20}}</span>{{.Title}}</a></td>
+        <td class="num">{{pct .Percent}}</td>
+        <td class="num">{{dur .RemainingMs}}</td>
+        <td class="num">{{if .PaceMs}}{{minutes .PaceMs}} min/day{{else}}–{{end}}</td>
+        <td class="num">{{if .Complete}}Done{{else if .ETA}}{{date .ETA}}{{else}}<span class="muted">No pace yet</span>{{end}}</td>
+      </tr>
+    {{end}}
+    </tbody>
+  </table>
+  </div>
+  {{else}}<p class="empty-line">No courses yet.</p>{{end}}
+</section>
+
+<section class="card pad-card">
+  <h2 class="h3">{{icon "target"}} Daily goal</h2>
+  <form method="post" action="/settings" class="inline-form" data-settings-form>
+    <input type="hidden" name="back" value="/stats">
+    <label class="field inline"><span>Minutes per day</span><input type="number" name="daily_goal_min" min="0" max="1440" step="5" value="{{$d.GoalMin}}" data-setting="daily_goal_min"></label>
+    <button class="btn">Save</button>
+    <span class="muted small">0 turns the goal off; streaks then count any day you watched something.</span>
+  </form>
+</section>
+{{end}}

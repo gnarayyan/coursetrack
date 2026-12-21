@@ -1,0 +1,30 @@
+{{define "content"}}{{$c := .D.C}}
+<nav class="crumbs no-print" aria-label="Breadcrumb"><a href="/">Home</a>{{icon "chevron"}}<a href="/courses/{{$c.ID}}">{{$c.Title}}</a>{{icon "chevron"}}<span>Notes</span></nav>
+<header class="page-head">
+  <div><p class="eyebrow">Notes</p><h1>{{$c.Title}}</h1><p class="muted">{{$c.NoteCount}} {{plural $c.NoteCount "note" "notes"}}</p></div>
+  <button type="button" class="btn no-print" data-print>{{icon "printer"}} Print</button>
+</header>
+{{range .D.Groups}}
+<section class="card pad-card notes-group">
+  <h2 class="h3">Section {{.Section.Position}} · {{.Section.Title}}</h2>
+  {{range .Lectures}}
+  <div class="notes-lecture">
+    <h3><a href="/lectures/{{.Lecture.ID}}">{{.Lecture.Index}}. {{.Lecture.Title}}</a></h3>
+    <ol class="notes">
+      {{$lid := .Lecture.ID}}
+      {{range .Notes}}
+      <li class="note"><a class="ts" href="/lectures/{{$lid}}?t={{.AtMs}}">{{clock .AtMs}}</a><div class="note-body">{{linkify .Body}}</div></li>
+      {{end}}
+    </ol>
+  </div>
+  {{end}}
+</section>
+{{else}}
+<section class="card empty-state">
+  <div class="empty-art">{{icon "note"}}</div>
+  <h2>No notes yet</h2>
+  <p class="muted">While watching a lecture, press <kbd>M</kbd> or open the Notes tab to write a note at the current time.</p>
+  {{with $c.Next}}<a class="btn primary" href="/lectures/{{.ID}}">{{icon "play"}} Continue the course</a>{{end}}
+</section>
+{{end}}
+{{end}}

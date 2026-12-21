@@ -1,0 +1,80 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en" data-theme="{{.S.Theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#2370cd">
+<title>{{.Title}} · Course Tracker</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="{{asset "icon.svg"}}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{{asset "icon-192.png"}}">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script type="module" src="{{asset "core.js"}}"></script>
+</head>
+<body>
+{{template "icons"}}
+<a class="skip" href="#main">Skip to content</a>
+<div class="app">
+  <aside class="sidebar" aria-label="Navigation">
+    <a class="brand" href="/">{{template "logo"}}<span>Course Tracker</span></a>
+    <nav class="nav">
+      <a href="/" {{if eq .Active "home"}}aria-current="page"{{end}}>{{icon "home"}}<span>Home</span></a>
+      <a href="/stats" {{if eq .Active "stats"}}aria-current="page"{{end}}>{{icon "chart"}}<span>Stats</span></a>
+      <a href="/settings" {{if eq .Active "settings"}}aria-current="page"{{end}}>{{icon "sliders"}}<span>Settings</span></a>
+    </nav>
+    <div class="nav-head">
+      <span>Courses</span>
+      <button type="button" class="icon-btn" data-open="add-dialog" aria-label="Add a course" data-tip="Add a course">{{icon "plus"}}</button>
+    </div>
+    <nav class="nav nav-courses" aria-label="Courses">
+      {{range .Nav}}
+      <a href="/courses/{{.ID}}" {{if eqi .ID $.Active}}aria-current="page"{{end}} data-nav-course="{{.ID}}" title="{{.Title}}">
+        {{ring .Percent 22}}<span class="t">{{.Title}}</span><span class="p" data-bind="label">{{pct .Percent}}</span>
+      </a>
+      {{else}}
+      <p class="nav-empty">No courses yet.</p>
+      {{end}}
+    </nav>
+  </aside>
+
+  <main id="main" class="main">
+    {{if .Flash}}
+    <div class="flash{{if .FlashErr}} err{{end}}" role="status">
+      {{if .FlashErr}}{{icon "alert"}}{{else}}{{icon "check"}}{{end}}
+      <span>{{.Flash}}</span>
+      <button type="button" class="icon-btn" data-dismiss aria-label="Dismiss">{{icon "x"}}</button>
+    </div>
+    {{end}}
+    {{template "content" .}}
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Navigation">
+  <a href="/" {{if eq .Active "home"}}aria-current="page"{{end}}>{{icon "home"}}<span>Home</span></a>
+  <a href="/stats" {{if eq .Active "stats"}}aria-current="page"{{end}}>{{icon "chart"}}<span>Stats</span></a>
+  <button type="button" data-open="add-dialog">{{icon "plus"}}<span>Add</span></button>
+  <a href="/settings" {{if eq .Active "settings"}}aria-current="page"{{end}}>{{icon "sliders"}}<span>Settings</span></a>
+</nav>
+
+<dialog id="add-dialog" class="dialog" aria-labelledby="add-title">
+  <form method="post" action="/courses" data-busy="Scanning folder…">
+    <header class="dialog-head">
+      <h2 id="add-title">{{icon "folder"}} Add a course</h2>
+      <button type="button" class="icon-btn" data-close aria-label="Close">{{icon "x"}}</button>
+    </header>
+    <label class="field">
+      <span>Course folder</span>
+      <input name="path" required autocomplete="off" spellcheck="false" placeholder="/home/you/Videos/Some Course">
+      <small>Paste the full path of the folder. Each numbered sub-folder becomes a section and each video a lecture. Re-adding a folder rescans it and keeps your progress.</small>
+    </label>
+    <footer class="dialog-foot">
+      <button type="button" class="btn ghost" data-close>Cancel</button>
+      <button class="btn primary">{{icon "refresh"}} Scan &amp; add</button>
+    </footer>
+  </form>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+</body>
+</html>{{end}}

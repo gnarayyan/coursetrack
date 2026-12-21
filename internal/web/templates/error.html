@@ -1,0 +1,8 @@
+{{define "content"}}
+<section class="card empty-state">
+  <div class="empty-art">{{icon "alert"}}</div>
+  <h1>{{if eq .D.Status 404}}Not found{{else}}Something went wrong{{end}}</h1>
+  <p class="muted">{{.D.Msg}}</p>
+  <a class="btn primary" href="/">{{icon "home"}} Back home</a>
+</section>
+{{end}}

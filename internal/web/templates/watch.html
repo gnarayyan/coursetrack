@@ -1,0 +1,149 @@
+{{define "content"}}{{$d := .D}}{{$l := $d.L}}{{$c := $d.C}}
+<div class="watch">
+  <div class="watch-main">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href="/courses/{{$c.ID}}">{{$c.Title}}</a>{{icon "chevron"}}<a href="/courses/{{$c.ID}}#s{{$l.SectionID}}">{{$l.SectionTitle}}</a>
+    </nav>
+
+    <div class="player-wrap" id="player-wrap">
+      <video id="player" src="/media/{{$l.ID}}" controls preload="metadata" playsinline>
+        {{range $d.Subs}}<track kind="subtitles" src="/subs/{{.ID}}.vtt" srclang="{{.Lang}}" label="{{.Label}}" data-lang="{{.Lang}}">{{end}}
+      </video>
+      <div class="upnext" id="upnext" hidden>
+        <div class="upnext-card">
+          {{if $d.Next}}
+          <span class="eyebrow">Up next <span id="upnext-count"></span></span>
+          <span class="upnext-title">{{$d.Next.Title}}</span>
+          <span class="muted small">{{$d.Next.SectionTitle}} · {{clock $d.Next.DurationMs}}</span>
+          <div class="upnext-actions">
+            <button type="button" class="btn ghost on-dark" id="upnext-cancel">Cancel</button>
+            <a class="btn primary" href="/lectures/{{$d.Next.ID}}" id="upnext-go">{{icon "play"}} Play now</a>
+          </div>
+          {{else}}
+          <span class="eyebrow">That was the last lecture</span>
+          <span class="upnext-title">You've reached the end of the course 🎉</span>
+          <div class="upnext-actions">
+            <button type="button" class="btn ghost on-dark" id="upnext-cancel">Close</button>
+            <a class="btn primary" href="/courses/{{$c.ID}}">Back to course</a>
+          </div>
+          {{end}}
+        </div>
+      </div>
+    </div>
+
+    <div class="player-bar">
+      <div class="pb-nav">
+        {{with $d.Prev}}<a class="btn icon-only" href="/lectures/{{.ID}}" aria-label="Previous lecture" data-tip="Previous · P">{{icon "prev"}}</a>{{else}}<span class="btn icon-only disabled" aria-hidden="true">{{icon "prev"}}</span>{{end}}
+        {{with $d.Next}}<a class="btn icon-only" href="/lectures/{{.ID}}" aria-label="Next lecture" data-tip="Next · N">{{icon "next"}}</a>{{else}}<span class="btn icon-only disabled" aria-hidden="true">{{icon "next"}}</span>{{end}}
+      </div>
+      <div class="pb-controls">
+        <label class="select-wrap" data-tip="Playback speed · , and .">{{icon "gauge"}}
+          <select id="speed" aria-label="Playback speed">{{range speeds}}<option value="{{.}}">{{speedLabel .}}</option>{{end}}</select>
+        </label>
+        {{if $d.Subs}}
+        <label class="select-wrap" data-tip="Subtitles · C">{{icon "cc"}}
+          <select id="subs" aria-label="Subtitles"><option value="off">Off</option>{{range $i, $s := $d.Subs}}<option value="{{$i}}">{{$s.Label}}</option>{{end}}</select>
+        </label>
+        {{end}}
+        <button type="button" class="btn icon-only" data-open="help-dialog" aria-label="Keyboard shortcuts" data-tip="Shortcuts · ?">{{icon "keyboard"}}</button>
+      </div>
+      <form class="js-done done-toggle" method="post" action="/lectures/{{$l.ID}}/done" data-kind="lecture" data-id="{{$l.ID}}">
+        <input type="hidden" name="done" value="{{if $l.Done}}0{{else}}1{{end}}">
+        <button class="btn toggle-done" aria-pressed="{{if $l.Done}}true{{else}}false{{end}}">{{icon "check"}}<span class="when-done">Completed</span><span class="when-todo">Mark as done</span></button>
+      </form>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Lecture details">
+      <button type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+      <button type="button" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false">Notes <span class="count" id="notes-count">{{len $d.Notes}}</span></button>
+      <button type="button" role="tab" id="tab-resources" aria-controls="panel-resources" aria-selected="false">Resources <span class="count">{{len $d.Resources}}</span></button>
+    </div>
+
+    <section class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+      <p class="eyebrow">Lecture {{$l.Index}} of {{$d.Count}} · {{$l.SectionTitle}}</p>
+      <h1 class="lecture-title">{{$l.Title}}</h1>
+      <div class="chips">
+        <span class="chip">{{icon "clock"}} {{clock $l.DurationMs}}</span>
+        <span class="chip" id="time-left">{{icon "hourglass"}} <span>–</span></span>
+        <span class="chip">{{icon "chart"}} Course {{pct $c.Percent}} complete</span>
+      </div>
+      <p class="muted small hint">{{icon "keyboard"}} Press <kbd>?</kbd> for keyboard shortcuts. Your position is saved as you watch, and the lecture is marked done after you've watched 90% of it.</p>
+    </section>
+
+    <section class="panel" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" hidden>
+      <form id="note-form" class="note-form">
+        <label for="note-body" class="note-at">{{icon "note"}} Note at <button type="button" class="ts" id="note-ts" data-ms="0">0:00</button></label>
+        <textarea id="note-body" rows="3" placeholder="Write a note… (Ctrl+Enter to save)" maxlength="20000"></textarea>
+        <div class="note-form-foot">
+          <span class="muted small">Press <kbd>M</kbd> while watching to add a note at the current time.</span>
+          <button class="btn primary small">Save note</button>
+        </div>
+      </form>
+      <ol class="notes" id="note-list">
+        {{range $d.Notes}}
+        <li class="note" data-note="{{.ID}}" data-ms="{{.AtMs}}" data-raw="{{.Body}}">
+          <button type="button" class="ts" data-seek="{{.AtMs}}">{{clock .AtMs}}</button>
+          <div class="note-body">{{linkify .Body}}</div>
+          <div class="note-actions">
+            <button type="button" class="icon-btn" data-edit aria-label="Edit note">{{icon "edit"}}</button>
+            <button type="button" class="icon-btn" data-delete aria-label="Delete note">{{icon "trash"}}</button>
+          </div>
+        </li>
+        {{end}}
+      </ol>
+      <p class="empty-line" id="notes-empty" {{if $d.Notes}}hidden{{end}}>No notes yet for this lecture.</p>
+      <p class="small"><a href="/courses/{{$c.ID}}/notes">All notes for this course →</a></p>
+    </section>
+
+    <section class="panel" role="tabpanel" id="panel-resources" aria-labelledby="tab-resources" hidden>
+      {{if $d.Resources}}{{template "resources" $d.Resources}}{{else}}<p class="empty-line">No resources for this lecture or its section.</p>{{end}}
+    </section>
+  </div>
+
+  <details class="card curriculum" id="curriculum" open>
+    <summary class="cur-head" data-progress="course" data-course="{{$c.ID}}">
+      <span class="cur-title"><span class="eyebrow">Course content</span><span class="cur-name">{{$c.Title}}</span></span>
+      <span class="cur-meta"><span class="cur-toggle" aria-hidden="true">{{icon "chevron"}}</span><b data-bind="label">{{pct $c.Percent}}</b> · <span data-bind="done">{{$c.Done}}</span>/{{$c.Lectures}}</span>
+      <span class="bar thin"><span data-bind="bar" style="width:{{w $c.Percent}}%"></span></span>
+    </summary>
+    <div class="cur-body">
+      {{range $c.Sections}}{{if .Lectures}}
+      <details class="cur-sec" data-section="{{.ID}}" data-progress="section" {{if eq .ID $l.SectionID}}open{{end}}>
+        <summary><span class="chev">{{icon "chevron"}}</span><span class="cur-sec-title">{{.Position}}. {{.Title}}</span><span class="cur-sec-meta"><span data-bind="done">{{.Done}}</span>/{{.Progress.Lectures}}</span></summary>
+        <ol>
+          {{range .Lectures}}
+          <li class="cur-lec{{if .Done}} done{{end}}" data-lecture-row="{{.ID}}">
+            {{template "done-form" .}}
+            <a href="/lectures/{{.ID}}" {{if eq .ID $l.ID}}aria-current="true"{{end}}>
+              <span class="cur-lec-title">{{.Title}}</span>
+              <span class="cur-lec-meta">{{if eq .ID $l.ID}}{{icon "play"}} Playing · {{end}}{{clock .DurationMs}}{{if .PartialPercent}} · <span data-partial>{{pct .PartialPercent}}</span>{{end}}</span>
+            </a>
+          </li>
+          {{end}}
+        </ol>
+      </details>
+      {{end}}{{end}}
+    </div>
+  </details>
+</div>
+
+<dialog id="help-dialog" class="dialog" aria-labelledby="help-title">
+  <header class="dialog-head"><h2 id="help-title">{{icon "keyboard"}} Keyboard shortcuts</h2><button type="button" class="icon-btn" data-close aria-label="Close">{{icon "x"}}</button></header>
+  <dl class="keys">
+    <dt><kbd>Space</kbd> <kbd>K</kbd></dt><dd>Play / pause</dd>
+    <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Back / forward 5 seconds</dd>
+    <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>Back / forward 10 seconds</dd>
+    <dt><kbd>,</kbd> <kbd>.</kbd></dt><dd>Slower / faster</dd>
+    <dt><kbd>N</kbd> <kbd>P</kbd></dt><dd>Next / previous lecture</dd>
+    <dt><kbd>D</kbd></dt><dd>Toggle done</dd>
+    <dt><kbd>M</kbd></dt><dd>Add a note at the current time</dd>
+    <dt><kbd>C</kbd></dt><dd>Cycle subtitles</dd>
+    <dt><kbd>F</kbd></dt><dd>Fullscreen</dd>
+    <dt><kbd>?</kbd></dt><dd>Show this help</dd>
+  </dl>
+</dialog>
+
+<script type="application/json" id="cfg">{{json $d.Cfg}}</script>
+<script type="application/json" id="prefs">{{json .S}}</script>
+<script type="module" src="{{asset "player.js"}}"></script>
+{{end}}
