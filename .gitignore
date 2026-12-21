@@ -5,3 +5,4 @@ coverage.out
 ct-backup.json
 *.db
 *.db-*
+/.nfpm/
