@@ -1,0 +1,37 @@
+name: Bug report
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ct add "~/Videos/Some Course"
+        2. ct serve -open
+        3. …
+  - type: textarea
+    id: layout
+    attributes:
+      label: Course folder layout (if relevant)
+      description: Output of `find "<course folder>" -maxdepth 2 | head -40`, with any private names changed.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `ct version`
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: OS and browser
+      placeholder: Ubuntu 26.04, Firefox 150
