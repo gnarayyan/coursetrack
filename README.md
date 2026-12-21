@@ -1,5 +1,10 @@
 # coursetrack (`ct`)
 
+[![CI](https://github.com/gnarayyan/coursetrack/actions/workflows/ci.yml/badge.svg)](https://github.com/gnarayyan/coursetrack/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/gnarayyan/coursetrack?sort=semver)](https://github.com/gnarayyan/coursetrack/releases/latest)
+[![Go Reference](https://pkg.go.dev/badge/github.com/gnarayyan/coursetrack.svg)](https://pkg.go.dev/github.com/gnarayyan/coursetrack)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Track your progress through video courses stored on disk: sections, lecture
 lengths, resume positions, notes, daily stats and streaks. It is a single Go
 binary with a local SQLite database and a responsive web UI. It works fully
@@ -7,7 +12,7 @@ offline, with no account and no cloud.
 
 ## Install
 
-Download a build from the project's **Releases** page:
+Download a build from the [latest release](https://github.com/gnarayyan/coursetrack/releases/latest):
 
 | Platform | File |
 |---|---|
@@ -18,11 +23,13 @@ Download a build from the project's **Releases** page:
 
 Check downloads with `sha256sum -c SHA256SUMS --ignore-missing`.
 
-Or build from source (Go 1.27+):
+Or install with Go (1.27+):
 
 ```sh
-make install             # or: go install ./cmd/ct
+go install github.com/gnarayyan/coursetrack/cmd/ct@latest
 ```
+
+Or build from a clone with `make install`.
 
 It is pure Go (no cgo). MP4/MOV/M4V durations are read natively. For
 MKV/WebM/AVI, `ct` uses `ffprobe` if it's installed.
@@ -167,15 +174,30 @@ GitHub Actions runs two workflows:
 
   The release notes include download instructions and an automatic changelog. Tags with a hyphen (such as `v0.3.0-rc.1`) are published as pre-releases.
 
+The release notes are the version's section of [CHANGELOG.md](CHANGELOG.md),
+followed by a download table. The workflow fails if that section is missing,
+or if the tag doesn't match `defaultVersion` in `cmd/ct/main.go`.
+
 To cut a release:
 
-```sh
-git tag v0.2.0
-git push origin v0.2.0
-```
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` under `## [X.Y.Z] - date`
+   and set `defaultVersion` to `X.Y.Z`. Commit.
+2. Run `make tag VERSION=X.Y.Z`, then `git push origin HEAD vX.Y.Z`.
+
+Preview the notes with `make release-notes VERSION=X.Y.Z`.
 
 To rebuild an existing tag, open *Actions → Release → Run workflow* and enter the tag.
 
 Static files are embedded in the binary and served from a content-hashed path
 (`/static/<hash>/…`). Browsers and the service worker can cache them
 indefinitely and still pick up new versions immediately.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md),
+and report security problems privately as described in [SECURITY.md](SECURITY.md).
+Notable changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+[MIT](LICENSE)

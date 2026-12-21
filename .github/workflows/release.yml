@@ -33,33 +33,22 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Check tag matches the code version
+        run: |
+          d="$(sed -n 's/^const defaultVersion = "\(.*\)"/\1/p' cmd/ct/main.go)"
+          if [[ "$d" != "${TAG#v}" ]]; then
+            echo "::error::defaultVersion in cmd/ct/main.go is $d but the tag is $TAG"
+            exit 1
+          fi
+
       - name: Check
         run: make check
 
       - name: Build archives and packages
         run: make release VERSION="${TAG#v}"
 
-      - name: Write release notes
-        run: |
-          v="${TAG#v}"
-          cat > notes.md <<NOTES
-          ## Download
-
-          | Platform | File |
-          |---|---|
-          | Linux x86-64 | \`ct_${v}_linux_amd64.tar.gz\`, \`coursetrack_${v}_amd64.deb\`, \`coursetrack-${v}-1.x86_64.rpm\` |
-          | Linux ARM64 | \`ct_${v}_linux_arm64.tar.gz\`, \`coursetrack_${v}_arm64.deb\`, \`coursetrack-${v}-1.aarch64.rpm\` |
-          | macOS Apple silicon | \`ct_${v}_darwin_arm64.tar.gz\` |
-          | macOS Intel | \`ct_${v}_darwin_amd64.tar.gz\` |
-          | Windows x86-64 | \`ct_${v}_windows_amd64.zip\` |
-
-          **Debian/Ubuntu:** \`sudo apt install ./coursetrack_${v}_amd64.deb\`
-          **Fedora/RHEL:** \`sudo dnf install ./coursetrack-${v}-1.x86_64.rpm\`
-          **Other:** extract the archive and put \`ct\` on your PATH.
-
-          Then run \`ct add "/path/to/course"\` and \`ct serve -open\`.
-          Verify downloads with \`sha256sum -c SHA256SUMS --ignore-missing\`.
-          NOTES
+      - name: Write release notes from CHANGELOG.md
+        run: scripts/release-notes.sh "$TAG" > notes.md
 
       - name: Publish GitHub release
         env:
@@ -67,8 +56,9 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file notes.md
           else
-            flags=(--title "Course Tracker $TAG" --notes-file notes.md --generate-notes --verify-tag)
+            flags=(--title "Course Tracker $TAG" --notes-file notes.md --verify-tag)
             [[ "$TAG" == *-* ]] && flags+=(--prerelease)
             gh release create "$TAG" dist/* "${flags[@]}"
           fi

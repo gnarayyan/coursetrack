@@ -27,6 +27,9 @@ jobs:
         with:
           go-version-file: go.mod
 
+      - name: Changelog has an entry for the current version
+        run: scripts/release-notes.sh "$(sed -n 's/^const defaultVersion = "\(.*\)"/\1/p' cmd/ct/main.go)" > /dev/null
+
       - name: Lint (gofmt, go vet)
         run: make lint
 
