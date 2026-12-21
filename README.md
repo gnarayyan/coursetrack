@@ -7,8 +7,21 @@ offline, with no account and no cloud.
 
 ## Install
 
+Download a build from the project's **Releases** page:
+
+| Platform | File |
+|---|---|
+| Debian / Ubuntu | `coursetrack_<version>_amd64.deb` (or `_arm64`): `sudo apt install ./coursetrack_*.deb` |
+| Fedora / RHEL | `coursetrack-<version>-1.x86_64.rpm` (or `.aarch64`): `sudo dnf install ./coursetrack-*.rpm` |
+| Linux, macOS | `ct_<version>_<os>_<arch>.tar.gz`: extract and put `ct` on your PATH |
+| Windows | `ct_<version>_windows_amd64.zip` |
+
+Check downloads with `sha256sum -c SHA256SUMS --ignore-missing`.
+
+Or build from source (Go 1.27+):
+
 ```sh
-go install ./cmd/ct      # or: go build -o ct ./cmd/ct
+make install             # or: go install ./cmd/ct
 ```
 
 It is pure Go (no cgo). MP4/MOV/M4V durations are read natively. For
@@ -135,9 +148,33 @@ access to the app.
 ## Development
 
 ```sh
-go test ./...            # scanner, store (migrations, heartbeat, stats, backup), web (pages, API)
-go run ./tools/icons     # regenerate PWA PNG icons
+make help                # list all targets
+make check               # gofmt check, go vet, tests: what CI runs
+make serve               # build and open the UI against your database
+make release             # archives, .deb/.rpm and SHA256SUMS in dist/
+make icons               # regenerate PWA PNG icons
 ```
+
+## CI and releases
+
+GitHub Actions runs two workflows:
+
+- **CI** (`.github/workflows/ci.yml`) runs on every push to `master`/`main` and on every pull request. It runs the lint checks, the tests with the race detector and a build, on Linux and macOS.
+- **Release** (`.github/workflows/release.yml`) runs when you push a `v*` tag. It runs `make check` and then `make release`, and publishes a GitHub Release with:
+  - archives for Linux, macOS and Windows (amd64/arm64)
+  - Linux `.deb` and `.rpm` packages
+  - `SHA256SUMS`
+
+  The release notes include download instructions and an automatic changelog. Tags with a hyphen (such as `v0.3.0-rc.1`) are published as pre-releases.
+
+To cut a release:
+
+```sh
+git tag v0.2.0
+git push origin v0.2.0
+```
+
+To rebuild an existing tag, open *Actions → Release → Run workflow* and enter the tag.
 
 Static files are embedded in the binary and served from a content-hashed path
 (`/static/<hash>/…`). Browsers and the service worker can cache them
