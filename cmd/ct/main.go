@@ -11,12 +11,14 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
+	"runtime/debug"
 	"strconv"
+	"strings"
 	"text/tabwriter"
 	"time"
 
-	"coursetrack/internal/store"
-	"coursetrack/internal/web"
+	"github.com/gnarayyan/coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/web"
 )
 
 const usage = `ct — track video courses on disk
@@ -42,7 +44,19 @@ Global flags (before the command):
 `
 
 // version is overridden at build time: -ldflags "-X main.version=..."
-var version = "0.2.0"
+var version = defaultVersion
+
+const defaultVersion = "0.2.0"
+
+func init() {
+	// `go install …@v1.2.3` builds carry the module version; use it when
+	// the release ldflags did not set one.
+	if bi, ok := debug.ReadBuildInfo(); ok && version == defaultVersion {
+		if v := bi.Main.Version; v != "" && v != "(devel)" {
+			version = strings.TrimPrefix(v, "v")
+		}
+	}
+}
 
 func main() {
 	web.Version = version

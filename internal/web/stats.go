@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 // HeatCell is one day in the activity heatmap.

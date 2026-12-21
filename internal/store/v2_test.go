@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"coursetrack/internal/scan"
+	"github.com/gnarayyan/coursetrack/internal/scan"
 )
 
 func newCourse(t *testing.T) (*Store, int64, *CourseDetail, string) {

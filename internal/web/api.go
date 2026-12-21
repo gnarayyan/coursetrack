@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"strings"
 
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 type progressJSON struct {
