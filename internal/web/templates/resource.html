@@ -1,0 +1,11 @@
+{{define "content"}}{{$d := .D}}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>{{icon "chevron"}}{{if $d.CourseID}}<a href="/courses/{{$d.CourseID}}">Course</a>{{icon "chevron"}}{{end}}<span>Resource</span></nav>
+<header class="page-head">
+  <div><p class="eyebrow">{{$d.R.Kind}} resource</p><h1>{{$d.R.Title}}</h1><p class="muted small">{{$d.Name}}</p></div>
+  <a class="btn" href="/resources/{{$d.R.ID}}/raw" target="_blank" rel="noopener">{{icon "external"}} Open raw file</a>
+</header>
+<section class="card pad-card">
+  <pre class="resource-text">{{linkify $d.Text}}</pre>
+  {{if $d.Truncated}}<p class="muted small">Only the first 2 MB are shown.</p>{{end}}
+</section>
+{{end}}

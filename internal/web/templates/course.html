@@ -1,0 +1,99 @@
+{{define "content"}}{{$c := .D.C}}{{$card := .D.Card}}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a>{{icon "chevron"}}<span>Course</span></nav>
+
+<header class="card course-hero" data-progress="course" data-course="{{$c.ID}}">
+  <div class="ring-wrap hero-ring">{{ring $c.Percent 96}}<span class="ring-center"><b data-bind="label">{{pct $c.Percent}}</b><small>complete</small></span></div>
+  <div class="hero-body">
+    <h1>{{$c.Title}}</h1>
+    <div class="chips">
+      <span class="chip">{{icon "layers"}} {{$c.SectionCount}} sections</span>
+      <span class="chip">{{icon "check"}} <b data-bind="done">{{$c.Done}}</b>/{{$c.Lectures}} lectures</span>
+      <span class="chip">{{icon "clock"}} <span data-bind="watched">{{dur $c.WatchedMs}}</span> of {{dur $c.TotalMs}}</span>
+      <span class="chip">{{icon "hourglass"}} <span data-bind="remaining">{{dur $c.RemainingMs}}</span> left</span>
+      {{if $card.ETA}}<span class="chip" data-tip="At your pace over the last 14 days ({{minutes $card.PaceMs}} min/day)">{{icon "calendar"}} Finish ~{{date $card.ETA}}</span>{{end}}
+    </div>
+    <div class="actions">
+      {{with $c.Next}}
+      <a class="btn primary btn-continue" href="/lectures/{{.ID}}">{{icon "play"}}<span><span class="btn-label">{{if .LastWatched}}Continue{{else if eq .Index 1}}Start course{{else}}Continue{{end}}</span><span class="btn-sub">{{.Index}}. {{.Title}}</span></span></a>
+      {{else}}
+      <span class="badge ok">{{icon "award"}} Course complete</span>
+      {{end}}
+      <a class="btn" href="/courses/{{$c.ID}}/notes">{{icon "note"}} Notes{{if $c.NoteCount}} <span class="count">{{$c.NoteCount}}</span>{{end}}</a>
+      <form method="post" action="/courses/{{$c.ID}}/rescan" data-busy="Rescanning…"><button class="btn" data-tip="Re-read the folder. Progress and notes are kept.">{{icon "refresh"}} Rescan</button></form>
+      <details class="menu">
+        <summary class="btn icon-only" aria-label="More actions">{{icon "more"}}</summary>
+        <div class="menu-pop">
+          <p class="menu-info"><span class="muted small">Folder</span><span class="path">{{$c.Root}}</span></p>
+          <p class="menu-info"><span class="muted small">Last scanned</span><span>{{datetime $c.ScannedAt}}</span></p>
+          <form method="post" action="/courses/{{$c.ID}}/delete" data-confirm="Remove “{{$c.Title}}” and all its progress and notes from the tracker? Video files are not touched.">
+            <button class="menu-item danger">{{icon "trash"}} Remove from tracker</button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </div>
+  <div class="bar hero-bar"><span data-bind="bar" style="width:{{w $c.Percent}}%"></span></div>
+</header>
+
+{{if $c.Resources}}
+<section class="card pad-card">
+  <h2 class="h3">{{icon "file"}} Course resources</h2>
+  {{template "resources" $c.Resources}}
+</section>
+{{end}}
+
+<div class="toolbar">
+  <label class="search">{{icon "search"}}<input type="search" id="filter" placeholder="Filter lectures…" autocomplete="off" aria-label="Filter lectures"></label>
+  <label class="switch"><input type="checkbox" id="hide-done"><span class="switch-ui"></span>Hide completed</label>
+  <span class="spacer"></span>
+  <button type="button" class="btn ghost small" id="expand-all">Expand all</button>
+  <button type="button" class="btn ghost small" id="collapse-all">Collapse all</button>
+</div>
+<p id="filter-empty" class="empty-line" hidden>No lectures match your filter.</p>
+
+<div class="sections">
+{{range $c.Sections}}
+<details class="section{{if .Complete}} complete{{end}}" id="s{{.ID}}" data-section="{{.ID}}" data-progress="section" {{if and $c.Next (eq $c.Next.SectionID .ID)}}open{{end}}>
+  <summary>
+    <span class="chev">{{icon "chevron"}}</span>
+    <span class="sec-title"><span class="sec-num">Section {{.Position}}</span><span class="sec-name">{{.Title}}</span></span>
+    <span class="sec-meta">
+      {{if .Lectures}}
+      <span class="sec-count"><b data-bind="done">{{.Done}}</b>/{{.Progress.Lectures}}</span>
+      <span class="sec-dur">{{dur .TotalMs}}</span>
+      {{ring .Percent 22}}
+      {{else}}<span class="tag">{{icon "file"}} resources</span>{{end}}
+    </span>
+  </summary>
+  <div class="sec-body">
+  {{if .Lectures}}
+  <ol class="lectures">
+    {{range .Lectures}}
+    <li class="lecture{{if .Done}} done{{end}}" data-lecture-row="{{.ID}}" data-search="{{.Title}}">
+      {{template "done-form" .}}
+      <a class="lec-main" href="/lectures/{{.ID}}">
+        <span class="lec-title"><span class="lec-idx">{{.Index}}.</span> {{.Title}}</span>
+        <span class="lec-sub">
+          {{if .PartialPercent}}<span class="partial" data-partial><span class="mini-bar"><span style="width:{{w .PartialPercent}}%"></span></span>{{pct .PartialPercent}} watched</span>{{end}}
+          {{if .NoteCount}}<span class="tag">{{icon "note"}} {{.NoteCount}}</span>{{end}}
+          {{if .Resources}}<span class="tag">{{icon "link"}} {{len .Resources}}</span>{{end}}
+        </span>
+      </a>
+      <span class="lec-dur tabular">{{clock .DurationMs}}</span>
+    </li>
+    {{end}}
+  </ol>
+  {{end}}
+  {{if .Resources}}<div class="sec-res">{{template "resources" .Resources}}</div>{{end}}
+  {{if .Lectures}}
+  <div class="sec-actions">
+    <form class="js-section" method="post" action="/sections/{{.ID}}/done" data-id="{{.ID}}"><input type="hidden" name="done" value="1"><button class="btn small">{{icon "check"}} Mark section done</button></form>
+    <form class="js-section" method="post" action="/sections/{{.ID}}/done" data-id="{{.ID}}"><input type="hidden" name="done" value="0"><button class="btn small ghost">Reset section</button></form>
+  </div>
+  {{end}}
+  </div>
+</details>
+{{end}}
+</div>
+<script type="module" src="{{asset "course.js"}}"></script>
+{{end}}

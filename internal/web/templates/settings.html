@@ -1,0 +1,66 @@
+{{define "content"}}{{$d := .D}}{{$s := .S}}
+<header class="page-head"><div><p class="eyebrow">Preferences</p><h1>Settings</h1></div></header>
+
+<form method="post" action="/settings" class="settings" data-settings-form>
+  <input type="hidden" name="form" value="prefs">
+  <section class="card pad-card">
+    <h2 class="h3">Appearance</h2>
+    <div class="segmented" role="radiogroup" aria-label="Theme">
+      <label><input type="radio" name="theme" value="system" data-setting="theme" {{if eq $s.Theme "system"}}checked{{end}}>{{icon "monitor"}} System</label>
+      <label><input type="radio" name="theme" value="light" data-setting="theme" {{if eq $s.Theme "light"}}checked{{end}}>{{icon "sun"}} Light</label>
+      <label><input type="radio" name="theme" value="dark" data-setting="theme" {{if eq $s.Theme "dark"}}checked{{end}}>{{icon "moon"}} Dark</label>
+    </div>
+  </section>
+
+  <section class="card pad-card">
+    <h2 class="h3">Learning</h2>
+    <div class="field-grid">
+      <label class="field"><span>Daily goal (minutes)</span><input type="number" name="daily_goal_min" min="0" max="1440" step="5" value="{{$s.GoalMin}}" data-setting="daily_goal_min"><small>0 turns the goal off.</small></label>
+      <label class="field"><span>Default playback speed</span>
+        <select name="speed" data-setting="speed">{{range $d.Speeds}}<option value="{{.}}" {{if eq . $s.Speed}}selected{{end}}>{{speedLabel .}}</option>{{end}}</select>
+      </label>
+      <label class="field"><span>Subtitles</span>
+        <select name="sub_lang" data-setting="sub_lang">
+          {{range subLangs}}<option value="{{.V}}" {{if eq .V $s.SubLang}}selected{{end}}>{{.L}}</option>{{end}}
+        </select>
+        <small>Used when a lecture has subtitles in that language.</small>
+      </label>
+      <label class="switch field-switch"><input type="checkbox" name="autonext" value="1" data-setting="autonext" {{if $s.AutoNext}}checked{{end}}><span class="switch-ui"></span>Play the next lecture automatically</label>
+    </div>
+  </section>
+  <noscript><button class="btn primary">Save settings</button></noscript>
+</form>
+
+<section class="card pad-card">
+  <h2 class="h3">{{icon "database"}} Backup</h2>
+  <p class="muted">A backup holds your progress, resume positions, notes, watch history and settings. Video files are not included.</p>
+  <div class="actions"><a class="btn" href="/export.json" download>{{icon "download"}} Download backup</a></div>
+  <form method="post" action="/import" enctype="multipart/form-data" class="import-form" data-busy="Importing…">
+    <label class="field"><span>Restore from a backup</span><input type="file" name="file" accept="application/json,.json" required></label>
+    <details class="more"><summary class="small">Course folders moved?</summary>
+      <div class="field-grid">
+        <label class="field"><span>Old folder prefix</span><input name="from" placeholder="/home/old/Videos" spellcheck="false"></label>
+        <label class="field"><span>New folder prefix</span><input name="to" placeholder="/home/you/Videos" spellcheck="false"></label>
+      </div>
+    </details>
+    <button class="btn">{{icon "upload"}} Import</button>
+    <p class="muted small">Import merges into what's here: nothing is lost, and importing the same file twice is safe.</p>
+  </form>
+</section>
+
+<section class="card pad-card">
+  <h2 class="h3">{{icon "install"}} Install &amp; autostart</h2>
+  <p class="muted">Install Course Tracker as an app from your browser's menu, or with the button below when your browser offers it. On a phone over your home network, use “Add to Home screen”. Browsers only allow a full install over HTTPS or localhost.</p>
+  <div class="actions"><button type="button" class="btn" id="install-btn" hidden>{{icon "install"}} Install app</button></div>
+  <p class="muted">To start the server automatically when you log in:</p>
+  <pre class="code">ct service install</pre>
+</section>
+
+<section class="card pad-card">
+  <h2 class="h3">About</h2>
+  <dl class="about">
+    <dt>Version</dt><dd>{{$d.Version}}</dd>
+    <dt>Database</dt><dd><code>{{$d.DB}}</code></dd>
+  </dl>
+</section>
+{{end}}

@@ -1,0 +1,82 @@
+{{define "content"}}{{$d := .D}}
+<header class="page-head">
+  <div>
+    <p class="eyebrow">{{greeting}}</p>
+    <h1>Your learning</h1>
+  </div>
+  <button type="button" class="btn primary hide-sm" data-open="add-dialog">{{icon "plus"}} Add course</button>
+</header>
+
+{{if $d.Cards}}
+<section class="home-top">
+  {{with $d.Continue}}
+  <a class="card continue" href="/lectures/{{.Next.ID}}">
+    <span class="continue-play" aria-hidden="true">{{icon "play"}}</span>
+    <span class="continue-body">
+      <span class="eyebrow">{{if .Next.LastWatched}}Continue watching{{else}}Up next{{end}}</span>
+      <span class="continue-title">{{.Next.Title}}</span>
+      <span class="muted small">{{.Title}} · {{.Next.SectionTitle}}</span>
+      <span class="resume">
+        <span class="bar thin"><span style="width:{{w (resumePct .Next)}}%"></span></span>
+        <span class="small muted tabular">{{if .Next.PositionMs}}{{clock .Next.PositionMs}} / {{end}}{{clock .Next.DurationMs}}</span>
+      </span>
+    </span>
+  </a>
+  {{else}}
+  <div class="card continue empty-continue">
+    <span class="continue-play" aria-hidden="true">{{icon "play"}}</span>
+    <span class="continue-body"><span class="eyebrow">Ready when you are</span><span class="continue-title">Pick a course below and press play.</span><span class="muted small">Your place in every lecture is saved as you watch.</span></span>
+  </div>
+  {{end}}
+
+  <div class="card today">
+    <div class="ring-wrap">{{ring $d.GoalPct 76}}<span class="ring-center"><b>{{minutes $d.TodayMs}}</b><small>min</small></span></div>
+    <div class="today-body">
+      <span class="eyebrow">Today</span>
+      {{if $d.GoalMs}}
+      <span class="today-line">{{if ge $d.TodayMs $d.GoalMs}}Daily goal reached{{else}}{{minutes (sub $d.GoalMs $d.TodayMs)}} min to your goal{{end}}</span>
+      <span class="muted small">Goal: {{minutes $d.GoalMs}} min a day</span>
+      {{else}}
+      <span class="today-line">{{dur $d.TodayMs}} watched</span>
+      <span class="muted small"><a href="/settings">Set a daily goal</a></span>
+      {{end}}
+      <span class="streak{{if $d.Streak}} on{{end}}">{{icon "flame"}} {{$d.Streak}}-day streak</span>
+    </div>
+  </div>
+</section>
+
+<div class="section-head">
+  <h2>Courses <span class="muted">{{len $d.Cards}}</span></h2>
+  <span class="muted small">{{pct $d.All.Percent}} of everything · {{dur $d.All.RemainingMs}} left</span>
+</div>
+<div class="grid">
+  {{range $d.Cards}}
+  <a class="card course-card{{if .Complete}} complete{{end}}" href="/courses/{{.ID}}">
+    <span class="cc-head">
+      <span class="ring-wrap">{{ring .Percent 56}}<span class="ring-center"><b>{{pct .Percent}}</b></span></span>
+      <span class="cc-title">{{.Title}}</span>
+    </span>
+    <span class="cc-meta">
+      <span>{{icon "layers"}} {{.SectionCount}} sections</span>
+      <span>{{icon "check"}} {{.Done}}/{{.Lectures}}</span>
+      <span>{{icon "clock"}} {{dur .TotalMs}}</span>
+    </span>
+    <span class="bar"><span style="width:{{w .Percent}}%"></span></span>
+    <span class="cc-foot">
+      <span>{{if .Complete}}{{icon "award"}} Completed{{else}}{{dur .RemainingMs}} left{{end}}</span>
+      <span>{{if .Complete}}{{else if .ETA}}Finish ~{{date .ETA}}{{else if .LastWatched}}Watched {{ago .LastWatched}}{{else}}Not started{{end}}</span>
+    </span>
+  </a>
+  {{end}}
+  <button type="button" class="card add-card" data-open="add-dialog">{{icon "plus"}}<span>Add a course folder</span></button>
+</div>
+{{else}}
+<section class="card empty-state">
+  <div class="empty-art">{{template "logo"}}</div>
+  <h2>Track your first course</h2>
+  <p class="muted">Point Course Tracker at a folder of lecture videos. It reads every section and lecture length, then keeps your progress, notes and watch history, all on this machine.</p>
+  <button type="button" class="btn primary" data-open="add-dialog">{{icon "plus"}} Add a course folder</button>
+  <p class="muted small">or from a terminal: <code>ct add "/path/to/course"</code></p>
+</section>
+{{end}}
+{{end}}
