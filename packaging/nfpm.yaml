@@ -8,6 +8,9 @@ version: ${VERSION}
 section: education
 priority: optional
 maintainer: ${MAINTAINER}
+vendor: coursetrack
+homepage: https://github.com/gnarayyan/coursetrack
+license: MIT
 description: |
   Track your progress through video courses stored on disk.
   ct scans course folders into sections and lectures and serves a local,
@@ -19,5 +22,13 @@ contents:
       mode: 0755
   - src: README.md
     dst: /usr/share/doc/coursetrack/README.md
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/doc/coursetrack/copyright
+    file_info:
+      mode: 0644
+  - src: CHANGELOG.md
+    dst: /usr/share/doc/coursetrack/CHANGELOG.md
     file_info:
       mode: 0644
