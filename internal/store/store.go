@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"coursetrack/internal/scan"
+	"github.com/gnarayyan/coursetrack/internal/scan"
 
 	_ "modernc.org/sqlite"
 )

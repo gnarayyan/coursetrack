@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 func cmdExport(st *store.Store, args []string) error {

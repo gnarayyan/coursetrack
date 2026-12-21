@@ -10,7 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 func serveFile(w http.ResponseWriter, r *http.Request, path, missing string) {

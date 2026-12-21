@@ -20,7 +20,7 @@ import (
 	"strings"
 	"time"
 
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 //go:embed templates/*.html static/*

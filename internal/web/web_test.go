@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"coursetrack/internal/scan"
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/scan"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 func TestSRTToVTT(t *testing.T) {

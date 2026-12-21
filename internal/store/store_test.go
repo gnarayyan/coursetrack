@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"coursetrack/internal/scan"
+	"github.com/gnarayyan/coursetrack/internal/scan"
 )
 
 func write(t *testing.T, path string) {

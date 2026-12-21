@@ -1,4 +1,4 @@
-module coursetrack
+module github.com/gnarayyan/coursetrack
 
 go 1.27.5
 

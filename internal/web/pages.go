@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"coursetrack/internal/store"
+	"github.com/gnarayyan/coursetrack/internal/store"
 )
 
 // CourseCard is a course summary with its pace-based finish estimate.
