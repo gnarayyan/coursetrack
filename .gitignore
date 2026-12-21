@@ -1,0 +1,7 @@
+/ct
+/bin/
+/dist/
+coverage.out
+ct-backup.json
+*.db
+*.db-*
